@@ -53,7 +53,9 @@ public enum PipelineStatus
     BlockedAtInput,
     BlockedAtOutput,
     PendingReview,
-    UserNotAllowed
+    UserNotAllowed,
+    /// <summary>Un revisor humano rechazó el pedido que estaba en revisión.</summary>
+    RejectedInReview
 }
 
 public sealed record PipelineResult(
