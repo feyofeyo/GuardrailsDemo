@@ -43,7 +43,7 @@ leetspeak ("n1ñ4") y letras repetidas.
 
 ```bash
 dotnet build
-dotnet run --project tests/Guardrails.Tests        # 29 pruebas
+dotnet test                                         # 29 pruebas (xUnit)
 dotnet run --project src/Guardrails.Api --urls http://localhost:5099
 ```
 
