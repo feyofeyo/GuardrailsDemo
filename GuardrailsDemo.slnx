@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Guardrails.Api/Guardrails.Api.csproj" />
+    <Project Path="src/Guardrails.Core/Guardrails.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Guardrails.Tests/Guardrails.Tests.csproj" />
+  </Folder>
+</Solution>
