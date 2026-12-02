@@ -1,4 +1,5 @@
 using Guardrails.Core.Guardrails;
+using Guardrails.Core.Review;
 using Guardrails.Core.Simulated;
 
 namespace Guardrails.Core;
@@ -11,7 +12,8 @@ public static class PipelineFactory
         IScriptGenerator? generator = null,
         IAuditLog? audit = null,
         StrikeTracker? strikes = null,
-        IModerationClassifier? moderation = null)
+        IModerationClassifier? moderation = null,
+        IReviewQueue? reviews = null)
     {
         var classifier = new ClassifierGuardrail(moderation ?? new SimulatedModerationClassifier());
         var length = new LengthGuardrail();
@@ -33,6 +35,7 @@ public static class PipelineFactory
             output,
             new SimulatedTtsEngine(),
             audit ?? new InMemoryAuditLog(),
-            strikes ?? new StrikeTracker());
+            strikes ?? new StrikeTracker(),
+            reviews ?? new InMemoryReviewQueue());
     }
 }

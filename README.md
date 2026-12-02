@@ -31,7 +31,27 @@ Si cualquier capa bloquea, el flujo se detiene: no se llama al LLM ni a la GPU.
 **Normalización anti-evasión:** minúsculas, sin acentos, letras separadas ("m e n o r"),
 leetspeak ("n1ñ4") y letras repetidas.
 
-**Resultados posibles:** `Success`, `BlockedAtInput`, `BlockedAtOutput`, `PendingReview`, `UserNotAllowed`.
+**Resultados posibles:** `Success`, `BlockedAtInput`, `BlockedAtOutput`, `PendingReview`, `UserNotAllowed`, `RejectedInReview`.
+
+## Revisión humana
+
+`PendingReview` **no genera audio**: el pedido queda en una cola hasta que un revisor decide.
+
+| Se detuvo en | Qué se guarda | Al aprobar |
+|---|---|---|
+| Entrada | Solo el pedido | Se genera el guion y **vuelve a pasar los guardrails de salida** (puede bloquearse o pedir otra revisión) |
+| Salida | Pedido + guion | Se usa **exactamente el guion revisado** (no se regenera) y va a TTS |
+
+- Rechazar en la entrada suma strike; en la salida no (fue culpa del modelo).
+- Al decidir, el texto del pedido y del guion se borra de la cola; queda solo el resultado.
+- Dos revisores no pueden decidir el mismo pedido (el segundo recibe `409`).
+
+```bash
+curl localhost:5099/admin/reviews                                    # cola pendiente (con texto)
+curl -X POST "localhost:5099/admin/reviews/{referenceId}/approve?reviewer=ana"
+curl -X POST "localhost:5099/admin/reviews/{referenceId}/reject?reviewer=ana"
+curl "localhost:5099/api/audios/{referenceId}?userId=u-verificado"    # el usuario consulta su pedido
+```
 
 **Buenas prácticas incluidas:**
 - Mensaje genérico al usuario (no revela qué regla se activó) + `referenceId` para soporte.
@@ -63,6 +83,6 @@ Usuarios de prueba: `u-verificado`, `u-sin-verificar`.
 2. **LLM y TTS reales:** implementa `IScriptGenerator` e `ITtsEngine`.
 3. **Persistencia:** `IAuditLog`, `IUserRepository` y `StrikeTracker` → SQL Server / Redis.
 4. **Listas fuera del código:** términos y nombres protegidos en DB/config con versionado.
-5. **Cola de revisión humana** para `PendingReview`.
-6. **Proteger `/admin/audit`** con autenticación.
+5. **Cola de revisión:** `IReviewQueue` → SQL con el texto cifrado; revisor y `userId` desde el token, no desde la URL; notificar al usuario al decidir.
+6. **Proteger `/admin/*`** con autenticación y roles (revisor / auditor).
 7. Ampliar los casos de prueba con cada evasión real que veas en logs.

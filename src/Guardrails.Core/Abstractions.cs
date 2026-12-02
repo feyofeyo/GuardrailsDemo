@@ -53,4 +53,5 @@ public sealed record AuditEntry(
     string UserId,
     PipelineStatus Status,
     string PromptSha256, // Guardamos hash, no el texto íntimo del usuario.
-    IReadOnlyList<Violation> Violations);
+    IReadOnlyList<Violation> Violations,
+    string? Reviewer = null); // Quién aprobó/rechazó, si la entrada viene de una revisión humana.
