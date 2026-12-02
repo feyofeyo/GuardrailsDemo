@@ -20,6 +20,27 @@
         "Llm__Mode": "Ollama"
       }
     },
+    "http-piper": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5229",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Tts__Mode": "Piper"
+      }
+    },
+    "http-ollama-piper": {
+      "commandName": "Project",
+      "dotnetRunMessages": true,
+      "launchBrowser": false,
+      "applicationUrl": "http://localhost:5229",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Llm__Mode": "Ollama",
+        "Tts__Mode": "Piper"
+      }
+    },
     "https": {
       "commandName": "Project",
       "dotnetRunMessages": true,

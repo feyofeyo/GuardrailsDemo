@@ -13,7 +13,8 @@ public static class PipelineFactory
         IAuditLog? audit = null,
         StrikeTracker? strikes = null,
         IModerationClassifier? moderation = null,
-        IReviewQueue? reviews = null)
+        IReviewQueue? reviews = null,
+        ITtsEngine? tts = null)
     {
         var classifier = new ClassifierGuardrail(moderation ?? new SimulatedModerationClassifier());
         var length = new LengthGuardrail();
@@ -33,7 +34,7 @@ public static class PipelineFactory
             input,
             generator ?? new SimulatedScriptGenerator(),
             output,
-            new SimulatedTtsEngine(),
+            tts ?? new SimulatedTtsEngine(),
             audit ?? new InMemoryAuditLog(),
             strikes ?? new StrikeTracker(),
             reviews ?? new InMemoryReviewQueue());
