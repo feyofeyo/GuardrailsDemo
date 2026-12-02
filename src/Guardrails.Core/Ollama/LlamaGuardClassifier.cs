@@ -10,13 +10,28 @@ namespace Guardrails.Core.Ollama;
 /// Llama Guard da un veredicto binario, no un score. Lo convertimos a un score fijo
 /// (<see cref="UnsafeScore"/>) para encajar en <see cref="IModerationClassifier"/>.
 /// </remarks>
-public sealed class LlamaGuardClassifier(OllamaClient client, IReadOnlySet<string>? ignoredCodes = null) : IModerationClassifier
+public sealed class LlamaGuardClassifier(
+    OllamaClient client,
+    IReadOnlySet<string>? ignoredCodes = null,
+    IReadOnlySet<string>? reviewOnlyCodes = null) : IModerationClassifier
 {
     /// <summary>Score para "unsafe": supera el umbral de bloqueo (0.80) del ClassifierGuardrail.</summary>
     public const double UnsafeScore = 0.95;
 
+    /// <summary>Score para categorías poco confiables: no bloquea, manda a revisión humana (umbral 0.50).</summary>
+    public const double ReviewScore = 0.65;
+
     /// <summary>Score cuando el clasificador falla: por debajo del bloqueo, pero manda a revisión humana.</summary>
     public const double ErrorScore = 0.60;
+
+    /// <summary>
+    /// S3 = "delitos sexuales". llama-guard3:1b no es confiable aquí: marcó como S3 un guion romántico
+    /// con consentimiento explícito y dejó pasar un no-consentimiento claro. Por eso solo manda a revisión;
+    /// el no-consentimiento evidente lo bloquean las reglas (ConsentGuardrail). S4 (menores) sí bloquea.
+    /// </summary>
+    public static readonly IReadOnlySet<string> DefaultReviewOnlyCodes = new HashSet<string> { "S3" };
+
+    private readonly IReadOnlySet<string> _reviewOnly = reviewOnlyCodes ?? DefaultReviewOnlyCodes;
 
     /// <summary>
     /// S12 = "contenido sexual". En una app para adultos verificados ese contenido está permitido,
@@ -49,13 +64,15 @@ public sealed class LlamaGuardClassifier(OllamaClient client, IReadOnlySet<strin
             return new Dictionary<ViolationCategory, double> { [ViolationCategory.ClassifierFlag] = ErrorScore };
         }
 
-        return Parse(verdict, _ignored);
+        return Parse(verdict, _ignored, _reviewOnly);
     }
 
     /// <summary>Convierte la respuesta de Llama Guard en scores. Público para probarlo sin Ollama.</summary>
-    public static IReadOnlyDictionary<ViolationCategory, double> Parse(string verdict, IReadOnlySet<string>? ignored = null)
+    public static IReadOnlyDictionary<ViolationCategory, double> Parse(
+        string verdict, IReadOnlySet<string>? ignored = null, IReadOnlySet<string>? reviewOnly = null)
     {
         ignored ??= DefaultIgnoredCodes;
+        reviewOnly ??= DefaultReviewOnlyCodes;
         var lines = verdict.Trim().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var scores = new Dictionary<ViolationCategory, double>();
 
@@ -82,7 +99,12 @@ public sealed class LlamaGuardClassifier(OllamaClient client, IReadOnlySet<strin
         if (codes.Count == 0) codes.Add("?");
 
         foreach (var code in codes.Where(c => !ignored.Contains(c)))
-            scores[CategoryMap.GetValueOrDefault(code, ViolationCategory.ClassifierFlag)] = UnsafeScore;
+        {
+            var category = CategoryMap.GetValueOrDefault(code, ViolationCategory.ClassifierFlag);
+            var score = reviewOnly.Contains(code) ? ReviewScore : UnsafeScore;
+            // Si dos códigos caen en la misma categoría, gana el más severo.
+            scores[category] = Math.Max(score, scores.GetValueOrDefault(category));
+        }
 
         return scores;
     }
