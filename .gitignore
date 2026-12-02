@@ -25,3 +25,7 @@ packages/
 # OS
 Thumbs.db
 .DS_Store
+
+# Piper (binario y voces se descargan aparte) y audios generados
+tools/piper/
+**/wwwroot/audios/

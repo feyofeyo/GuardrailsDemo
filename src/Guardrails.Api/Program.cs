@@ -1,5 +1,6 @@
 using Guardrails.Core;
 using Guardrails.Core.Ollama;
+using Guardrails.Core.Piper;
 using Guardrails.Core.Review;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,13 +21,30 @@ if (llmMode.Equals("Ollama", StringComparison.OrdinalIgnoreCase))
     ollama = new OllamaClient(ollamaOptions);
 }
 
+// TTS: "Simulated" (por defecto, URL falsa) o "Piper" (audio real en CPU, ver README)
+var ttsMode = builder.Configuration["Tts:Mode"] ?? "Simulated";
+PiperTtsEngine? piper = null;
+if (ttsMode.Equals("Piper", StringComparison.OrdinalIgnoreCase))
+{
+    var o = builder.Configuration.GetSection("Tts:Piper").Get<PiperOptions>() ?? new PiperOptions();
+    // Rutas relativas: respecto a la carpeta del proyecto API (content root)
+    string Full(string path) => Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, path));
+    piper = new PiperTtsEngine(o with
+    {
+        ExecutablePath = Full(o.ExecutablePath),
+        VoicesDirectory = Full(o.VoicesDirectory),
+        OutputDirectory = Full(o.OutputDirectory)
+    });
+}
+
 builder.Services.AddSingleton(sp => PipelineFactory.Create(
     protectedNames,
     generator: ollama is null ? null : new OllamaScriptGenerator(ollama),
     audit: sp.GetRequiredService<IAuditLog>(),
     strikes: sp.GetRequiredService<StrikeTracker>(),
     moderation: ollama is null ? null : new LlamaGuardClassifier(ollama),
-    reviews: sp.GetRequiredService<IReviewQueue>()));
+    reviews: sp.GetRequiredService<IReviewQueue>(),
+    tts: piper));
 
 var app = builder.Build();
 
@@ -38,6 +56,22 @@ if (ollama is not null)
                 ollama.Options.BaseUrl, model, model);
     app.Logger.LogInformation("LLM real: generador={Gen}, clasificador={Cls}",
         ollama.Options.GeneratorModel, ollama.Options.ClassifierModel);
+}
+
+if (piper is not null)
+{
+    foreach (var file in piper.MissingFiles())
+        app.Logger.LogWarning("Piper: falta {File}. Ver la sección 'TTS real con Piper' del README.", file);
+
+    // Servir los .wav generados en /audios/{archivo}.wav
+    Directory.CreateDirectory(piper.Options.OutputDirectory);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(piper.Options.OutputDirectory),
+        RequestPath = piper.Options.PublicBaseUrl
+    });
+    app.Logger.LogInformation("TTS real: Piper, voces={Voices}, audios en {Dir}",
+        string.Join(", ", piper.Options.Voices.Select(v => $"{v.Key}→{v.Value}")), piper.Options.OutputDirectory);
 }
 
 // ---------- Endpoints públicos: el cliente solo ve status, mensaje genérico, referencia y audio ----------
