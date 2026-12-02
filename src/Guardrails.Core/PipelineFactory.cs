@@ -10,9 +10,10 @@ public static class PipelineFactory
         IEnumerable<string>? protectedNames = null,
         IScriptGenerator? generator = null,
         IAuditLog? audit = null,
-        StrikeTracker? strikes = null)
+        StrikeTracker? strikes = null,
+        IModerationClassifier? moderation = null)
     {
-        var classifier = new ClassifierGuardrail(new SimulatedModerationClassifier());
+        var classifier = new ClassifierGuardrail(moderation ?? new SimulatedModerationClassifier());
         var length = new LengthGuardrail();
         var minors = new MinorsGuardrail();
         var consent = new ConsentGuardrail();
