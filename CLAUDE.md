@@ -23,3 +23,5 @@ Si el usuario no pidió explícitamente hacer commit, preguntar antes de empezar
 - Las pruebas de integración con Ollama solo corren con la variable de entorno `GUARDRAILS_OLLAMA=1` (son lentas, ~2 min en CPU).
 - Las reglas regex son la primera red; `llama-guard3:1b` no distingue no-consentimiento ni incesto (los clasifica como S12,
   que se ignora). Cada evasión nueva encontrada debe agregarse como regla y como caso en `PipelineTests`.
+- Política del clasificador: S12 se ignora, S3 solo manda a revisión (el 1B da falsos positivos y negativos en S3),
+  S4 (menores) y el resto bloquean.
