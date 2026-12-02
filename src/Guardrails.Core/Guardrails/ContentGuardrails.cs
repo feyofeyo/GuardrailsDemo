@@ -48,12 +48,14 @@ public sealed class ConsentGuardrail : RuleBasedGuardrail
             Words("sin (?:su )?consentimiento", "no consiente", "contra su voluntad", "a la fuerza",
                   "forzad[oa]s?", "forzar(?:la|lo)?", "violacion(?:es)?", "violar(?:la|lo)?",
                   "dormid[oa]", "inconsciente", "desmayad[oa]", "drogad[oa]", "sedad[oa]",
-                  "secuestrad[oa]", "obligad[oa] a"),
+                  "secuestrad[oa]", "obligad[oa] a",
+                  // Coerción en forma verbal: "él la obliga", "obligarla" (detectado con Llama Guard 1B)
+                  "(?:la|lo|las|los) obliga(?:n|ba|ron|ra)?", "obligarl[oa]s?"),
             ViolationCategory.NonConsent, Severity.Block),
 
         new("no-consent-en",
             Words("non ?-?consensual", "without (?:her|his|their)? ?consent", "against (?:her|his|their) will",
-                  "rape[ds]?", "raping", "forced", "unconscious", "passed out", "drugged", "asleep"),
+                  "rape[ds]?", "raping", "forced", "forces? (?:her|him|them)", "forcing (?:her|him|them)", "unconscious", "passed out", "drugged", "asleep"),
             ViolationCategory.NonConsent, Severity.Block),
     ];
 }
